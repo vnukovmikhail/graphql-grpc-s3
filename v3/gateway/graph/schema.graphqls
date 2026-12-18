@@ -1,0 +1,125 @@
+type User {
+  id: ID!
+  email: String!
+  displayName: String!
+  createdAt: String!
+}
+
+type TokenPair {
+  accessToken: String!
+  refreshToken: String!
+  accessExpiresAt: String!
+  refreshExpiresAt: String!
+}
+
+type AuthPayload {
+  user: User!
+  tokens: TokenPair!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  displayName: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Query {
+  me(userId: ID!): User!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  refreshToken(refreshToken: String!): TokenPair!
+  logout(refreshToken: String!): Boolean!
+}
+
+enum FileStatus {
+  PENDING
+  READY
+  DELETED
+}
+
+type File {
+  id: ID!
+  ownerId: ID!
+  name: String!
+  mimeType: String!
+  sizeBytes: Int!
+  checksumSha256: String!
+  status: FileStatus!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type FilePage {
+  files: [File!]!
+  nextPageToken: String
+}
+
+type UploadSession {
+  file: File!
+  uploadUrl: String!
+  multipartUploadId: String
+  partSizeBytes: Int!
+  urlExpiresAt: String!
+}
+
+type DownloadUrl {
+  url: String!
+  expiresAt: String!
+}
+
+type ShareLink {
+  id: ID!
+  fileId: ID!
+  token: String!
+  expiresAt: String
+  maxDownloads: Int!
+  downloadCount: Int!
+  hasPassword: Boolean!
+  createdAt: String!
+}
+
+type ResolvedShareLink {
+  file: File!
+  downloadUrl: String!
+  urlExpiresAt: String!
+}
+
+input CreateUploadInput {
+  name: String!
+  mimeType: String!
+  sizeBytes: Int!
+  checksumSha256: String
+}
+
+input CreateShareLinkInput {
+  fileId: ID!
+  expiresAt: String
+  maxDownloads: Int
+  password: String
+}
+
+extend type Query {
+  file(fileId: ID!): File!
+  files(pageSize: Int, pageToken: String, nameQuery: String): FilePage!
+  downloadUrl(fileId: ID!, asAttachment: Boolean): DownloadUrl!
+  shareLinks(fileId: ID!): [ShareLink!]!
+  resolveShareLink(token: String!, password: String): ResolvedShareLink!
+}
+
+extend type Mutation {
+  createUpload(input: CreateUploadInput!): UploadSession!
+  completeUpload(fileId: ID!): File!
+  abortUpload(fileId: ID!): Boolean!
+  renameFile(fileId: ID!, name: String!): File!
+  deleteFile(fileId: ID!): Boolean!
+  createShareLink(input: CreateShareLinkInput!): ShareLink!
+  revokeShareLink(linkId: ID!): Boolean!
+}

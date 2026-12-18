@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package file.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/vnukovmikhail/graphql-grpc-s3/pkg/pb/file/v1;filev1";
+
+service FileService {
+  rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+  rpc AbortUpload(AbortUploadRequest) returns (AbortUploadResponse);
+
+  rpc GetFile(GetFileRequest) returns (GetFileResponse);
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  rpc RenameFile(RenameFileRequest) returns (RenameFileResponse);
+  rpc DeleteFile(DeleteFileRequest) returns (DeleteFileResponse);
+  rpc GetDownloadUrl(GetDownloadUrlRequest) returns (GetDownloadUrlResponse);
+
+  rpc CreateShareLink(CreateShareLinkRequest) returns (CreateShareLinkResponse);
+  rpc RevokeShareLink(RevokeShareLinkRequest) returns (RevokeShareLinkResponse);
+  rpc ListShareLinks(ListShareLinksRequest) returns (ListShareLinksResponse);
+  rpc ResolveShareLink(ResolveShareLinkRequest) returns (ResolveShareLinkResponse);
+
+  rpc UploadFile(stream UploadFileRequest) returns (UploadFileResponse);
+  rpc DownloadFile(DownloadFileRequest) returns (stream DownloadFileResponse);
+}
+
+enum FileStatus {
+  FILE_STATUS_UNSPECIFIED = 0;
+  FILE_STATUS_PENDING = 1;
+  FILE_STATUS_READY = 2;
+  FILE_STATUS_DELETED = 3;
+}
+
+message File {
+  string id = 1;
+  string owner_id = 2;
+  string name = 3;
+  string mime_type = 4;
+  int64 size_bytes = 5;
+  string checksum_sha256 = 6;
+  FileStatus status = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ShareLink {
+  string id = 1;
+  string file_id = 2;
+  string token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  int32 max_downloads = 5;
+  int32 download_count = 6;
+  bool has_password = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+// ---------- Upload (presigned) ----------
+
+message CreateUploadRequest {
+  string name = 1;
+  string mime_type = 2;
+  int64 size_bytes = 3;
+  string checksum_sha256 = 4;
+}
+
+message PresignedPart {
+  int32 part_number = 1;
+  string url = 2;
+}
+
+message CreateUploadResponse {
+  File file = 1;
+  string upload_url = 2;
+  string multipart_upload_id = 3;
+  repeated PresignedPart parts = 4;
+  int64 part_size_bytes = 5;
+  google.protobuf.Timestamp url_expires_at = 6;
+}
+
+message CompletedPart {
+  int32 part_number = 1;
+  string etag = 2;
+}
+
+message CompleteUploadRequest {
+  string file_id = 1;
+  repeated CompletedPart parts = 2;
+}
+
+message CompleteUploadResponse {
+  File file = 1;
+}
+
+message AbortUploadRequest {
+  string file_id = 1;
+}
+
+message AbortUploadResponse {}
+
+// ---------- Files ----------
+
+message GetFileRequest {
+  string file_id = 1;
+}
+
+message GetFileResponse {
+  File file = 1;
+}
+
+message ListFilesRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  string name_query = 3;
+}
+
+message ListFilesResponse {
+  repeated File files = 1;
+  string next_page_token = 2;
+}
+
+message RenameFileRequest {
+  string file_id = 1;
+  string name = 2;
+}
+
+message RenameFileResponse {
+  File file = 1;
+}
+
+message DeleteFileRequest {
+  string file_id = 1;
+}
+
+message DeleteFileResponse {}
+
+message GetDownloadUrlRequest {
+  string file_id = 1;
+  bool as_attachment = 2;
+}
+
+message GetDownloadUrlResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+// ---------- Share links ----------
+
+message CreateShareLinkRequest {
+  string file_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  int32 max_downloads = 3;
+  string password = 4;
+}
+
+message CreateShareLinkResponse {
+  ShareLink link = 1;
+}
+
+message RevokeShareLinkRequest {
+  string link_id = 1;
+}
+
+message RevokeShareLinkResponse {}
+
+message ListShareLinksRequest {
+  string file_id = 1;
+}
+
+message ListShareLinksResponse {
+  repeated ShareLink links = 1;
+}
+
+message ResolveShareLinkRequest {
+  string token = 1;
+  string password = 2;
+}
+
+message ResolveShareLinkResponse {
+  File file = 1;
+  string download_url = 2;
+  google.protobuf.Timestamp url_expires_at = 3;
+}
+
+// ---------- Streaming ----------
+
+message UploadFileMetadata {
+  string name = 1;
+  string mime_type = 2;
+  int64 size_bytes = 3;
+}
+
+message UploadFileRequest {
+  oneof data {
+    UploadFileMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message UploadFileResponse {
+  File file = 1;
+}
+
+message DownloadFileRequest {
+  string file_id = 1;
+}
+
+message DownloadFileResponse {
+  bytes chunk = 1;
+}
