@@ -1,0 +1,168 @@
+syntax = "proto3";
+
+package auth.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "graphql-grpc-s3/pkg/pb/auth/v1;authv1";
+
+service AuthService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+
+  rpc VerifyTotp(VerifyTotpRequest) returns (VerifyTotpResponse);
+  rpc VerifyRecoveryCode(VerifyRecoveryCodeRequest) returns (VerifyRecoveryCodeResponse);
+
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc LogoutAll(LogoutAllRequest) returns (LogoutAllResponse);
+
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+
+  rpc TotpSetupStart(TotpSetupStartRequest) returns (TotpSetupStartResponse);
+  rpc TotpSetupConfirm(TotpSetupConfirmRequest) returns (TotpSetupConfirmResponse);
+  rpc TotpDisable(TotpDisableRequest) returns (TotpDisableResponse);
+  rpc RegenerateRecoveryCodes(RegenerateRecoveryCodesRequest) returns (RegenerateRecoveryCodesResponse);
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  bool totp_enabled = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message TokenPair {
+  string access_token = 1;
+  string refresh_token = 2;
+  google.protobuf.Timestamp access_expires_at = 3;
+  google.protobuf.Timestamp refresh_expires_at = 4;
+}
+
+message ClientInfo {
+  string user_agent = 1;
+  string ip = 2;
+}
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+  string display_name = 3;
+  ClientInfo client = 4;
+}
+
+message RegisterResponse {
+  User user = 1;
+  TokenPair tokens = 2;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+  ClientInfo client = 3;
+}
+
+message LoginResponse {
+  oneof result {
+    AuthSuccess success = 1;
+    MfaChallenge mfa_challenge = 2;
+  }
+}
+
+message AuthSuccess {
+  User user = 1;
+  TokenPair tokens = 2;
+}
+
+message MfaChallenge {
+  string mfa_token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message VerifyTotpRequest {
+  string mfa_token = 1;
+  string code = 2;
+  ClientInfo client = 3;
+}
+
+message VerifyTotpResponse {
+  AuthSuccess result = 1;
+}
+
+message VerifyRecoveryCodeRequest {
+  string mfa_token = 1;
+  string code = 2;
+  ClientInfo client = 3;
+}
+
+message VerifyRecoveryCodeResponse {
+  AuthSuccess result = 1;
+  int32 remaining_codes = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+  ClientInfo client = 2;
+}
+
+message RefreshTokenResponse {
+  TokenPair tokens = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+message LogoutAllRequest {
+  string user_id = 1;
+}
+
+message LogoutAllResponse {}
+
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+
+message TotpSetupStartRequest {
+  string user_id = 1;
+}
+
+message TotpSetupStartResponse {
+  string secret = 1;
+  string otpauth_url = 2;
+}
+
+message TotpSetupConfirmRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message TotpSetupConfirmResponse {
+  repeated string recovery_codes = 1;
+}
+
+message TotpDisableRequest {
+  string user_id = 1;
+  string password = 2;
+  string code = 3;
+}
+
+message TotpDisableResponse {}
+
+message RegenerateRecoveryCodesRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message RegenerateRecoveryCodesResponse {
+  repeated string recovery_codes = 1;
+}

@@ -1,0 +1,66 @@
+scalar Time
+
+type User {
+  id: ID!
+  email: String!
+  displayName: String!
+  totpEnabled: Boolean!
+  createdAt: Time!
+}
+
+type TokenPair {
+  accessToken: String!
+  refreshToken: String!
+}
+
+type AuthPayload {
+  user: User!
+  tokens: TokenPair!
+}
+
+type MfaChallenge {
+  mfaToken: String!
+  expiresAt: Time!
+}
+
+union LoginResult = AuthPayload | MfaChallenge
+
+type TotpSetup {
+  secret: String!
+  otpauthUrl: String!
+}
+
+type RecoveryCodes {
+  codes: [String!]!
+}
+
+input RegisterInput {
+  displayName: String!
+  email: String!
+  password: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Query {
+  me: User!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): LoginResult!
+  refreshToken(refreshToken: String!): TokenPair!
+  logout(refreshToken: String!): Boolean!
+  logoutAll: Boolean!
+
+  verifyTotp(mfaToken: String!, code: String!): AuthPayload!
+  verifyRecoveryCode(mfaToken: String!, code: String!): AuthPayload!
+
+  totpSetupStart: TotpSetup!
+  totpSetupConfirm(code: String!): RecoveryCodes!
+  totpDisable(password: String!, code: String!): Boolean!
+  regenerateRecoveryCodes(code: String!): RecoveryCodes!
+}
