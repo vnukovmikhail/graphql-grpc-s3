@@ -8,7 +8,20 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type File struct {
+	ID             uuid.UUID
+	OwnerID        uuid.UUID
+	Filename       string
+	ContentType    string
+	SizeBytes      int64
+	StorageKey     string
+	ShareToken     pgtype.Text
+	ShareExpiresAt *time.Time
+	CreatedAt      time.Time
+}
 
 type RefreshToken struct {
 	ID        uuid.UUID

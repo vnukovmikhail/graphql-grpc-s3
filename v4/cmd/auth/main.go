@@ -77,7 +77,10 @@ func main() {
 	})
 	authServer := authsvc.NewAuthServer(svc)
 
-	addr := ":50001"
+	addr := os.Getenv("AUTH_GRPC_ADDR")
+	if addr == "" {
+		addr = ":50001"
+	}
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatalf("listen on %s: %v", addr, err)

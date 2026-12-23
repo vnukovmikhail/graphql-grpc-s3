@@ -22,3 +22,31 @@ sql:
             go_type:
               type: "time.Time"
               pointer: true
+
+  - engine: "postgresql"
+    schema: "migrations"
+    queries: "internal/file/queries"
+    gen:
+      go:
+        package: "db"
+        out: "internal/file/db"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        overrides:
+          - db_type: "uuid"
+            go_type: "github.com/google/uuid.UUID"
+          - db_type: "uuid"
+            nullable: true
+            go_type: "github.com/google/uuid.NullUUID"
+          - db_type: "timestamptz"
+            go_type: "time.Time"
+          - db_type: "timestamptz"
+            nullable: true
+            go_type:
+              type: "time.Time"
+              pointer: true
+          - db_type: "text"
+            nullable: true
+            go_type:
+              type: "string"
+              pointer: true

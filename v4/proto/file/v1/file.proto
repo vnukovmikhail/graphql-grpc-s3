@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package file.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/file/v1;filev1";
+
+service FileService {
+  rpc UploadFile(stream UploadFileRequest) returns (UploadFileResponse);
+  rpc DownloadFile(DownloadFileRequest) returns (stream DownloadFileResponse);
+
+  rpc GetFile(GetFileRequest) returns (GetFileResponse);
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  rpc DeleteFile(DeleteFileRequest) returns (DeleteFileResponse);
+
+  rpc CreateShareLink(CreateShareLinkRequest) returns (CreateShareLinkResponse);
+  rpc RevokeShareLink(RevokeShareLinkRequest) returns (RevokeShareLinkResponse);
+
+  rpc DownloadByToken(DownloadByTokenRequest) returns (stream DownloadFileResponse);
+}
+
+message File {
+  string id = 1;
+  string filename = 2;
+  string content_type = 3;
+  int64 size_bytes = 4;
+  google.protobuf.Timestamp created_at = 5;
+  string share_token = 6;
+  google.protobuf.Timestamp share_expires_at = 7;
+}
+
+message UploadMeta {
+  string user_id = 1;
+  string filename = 2;
+  string content_type = 3;
+}
+
+message UploadFileRequest {
+  oneof payload {
+    UploadMeta meta = 1;
+    bytes chunk = 2;
+  }
+}
+
+message UploadFileResponse {
+  File file = 1;
+}
+
+message DownloadFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message DownloadByTokenRequest {
+  string token = 1;
+}
+
+message DownloadFileResponse {
+  oneof payload {
+    File info = 1;
+    bytes chunk = 2;
+  }
+}
+
+message GetFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message GetFileResponse {
+  File file = 1;
+}
+
+message ListFilesRequest {
+  string user_id = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
+
+message ListFilesResponse {
+  repeated File files = 1;
+}
+
+message DeleteFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message DeleteFileResponse {}
+
+message CreateShareLinkRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int64 ttl_seconds = 3;
+}
+
+message CreateShareLinkResponse {
+  File file = 1;
+}
+
+message RevokeShareLinkRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message RevokeShareLinkResponse {}
