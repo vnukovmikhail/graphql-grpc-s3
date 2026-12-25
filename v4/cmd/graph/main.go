@@ -98,7 +98,8 @@ func main() {
 
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
 	http.Handle("/query", auth(srv))
-	http.Handle("GET /files/{id}", auth(http.HandlerFunc(dl.Owner))) // NEW
+	http.Handle("GET /files/{id}", auth(http.HandlerFunc(dl.Owner)))
+	http.Handle("GET /s/{token}", http.HandlerFunc(dl.Public))
 
 	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))

@@ -31,11 +31,19 @@ func toAuthPayload(u *authv1.User, t *authv1.TokenPair) *model.AuthPayload {
 }
 
 func toModelFile(f *filev1.File) *model.File {
-	return &model.File{
+	out := &model.File{
 		ID:          f.GetId(),
 		Filename:    f.GetFilename(),
 		ContentType: f.GetContentType(),
 		SizeBytes:   int32(f.GetSizeBytes()),
 		CreatedAt:   f.GetCreatedAt().AsTime(),
 	}
+	if token := f.GetShareToken(); token != "" {
+		out.ShareToken = &token
+	}
+	if exp := f.GetShareExpiresAt(); exp != nil {
+		expiresAt := exp.AsTime()
+		out.ShareExpiresAt = &expiresAt
+	}
+	return out
 }

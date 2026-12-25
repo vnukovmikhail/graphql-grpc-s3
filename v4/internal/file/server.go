@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -139,6 +140,48 @@ func (s *FileServer) DeleteFile(ctx context.Context, req *filev1.DeleteFileReque
 		return nil, toStatus(err)
 	}
 	return &filev1.DeleteFileResponse{}, nil
+}
+
+func (s *FileServer) CreateShareLink(ctx context.Context, req *filev1.CreateShareLinkRequest) (*filev1.CreateShareLinkResponse, error) {
+	ownerID, err := parseUUID(req.GetUserId(), "user id")
+	if err != nil {
+		return nil, err
+	}
+	fileID, err := parseUUID(req.GetFileId(), "file id")
+	if err != nil {
+		return nil, err
+	}
+	ttl := time.Duration(req.GetTtlSeconds()) * time.Second
+	f, err := s.svc.CreateShareLink(ctx, ownerID, fileID, ttl)
+	if err != nil {
+		return nil, toStatus(err)
+	}
+	return &filev1.CreateShareLinkResponse{File: toProtoFile(f)}, nil
+}
+
+func (s *FileServer) RevokeShareLink(ctx context.Context, req *filev1.RevokeShareLinkRequest) (*filev1.RevokeShareLinkResponse, error) {
+	ownerID, err := parseUUID(req.GetUserId(), "user id")
+	if err != nil {
+		return nil, err
+	}
+	fileID, err := parseUUID(req.GetFileId(), "file id")
+	if err != nil {
+		return nil, err
+	}
+	if err := s.svc.RevokeShareLink(ctx, ownerID, fileID); err != nil {
+		return nil, toStatus(err)
+	}
+	return &filev1.RevokeShareLinkResponse{}, nil
+}
+
+func (s *FileServer) DownloadByToken(req *filev1.DownloadByTokenRequest, stream grpc.ServerStreamingServer[filev1.DownloadFileResponse]) error {
+	f, body, err := s.svc.OpenByToken(stream.Context(), req.GetToken())
+	if err != nil {
+		return toStatus(err)
+	}
+	defer body.Close()
+
+	return sendFile(stream, f, body)
 }
 
 func sendFile(stream grpc.ServerStreamingServer[filev1.DownloadFileResponse], f db.File, body io.Reader) error {

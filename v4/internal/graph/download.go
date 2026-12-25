@@ -13,6 +13,8 @@ import (
 	filev1 "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/file/v1"
 )
 
+const uploadChunkSize = 256 << 10
+
 type Downloader struct {
 	Client filev1.FileServiceClient
 }
@@ -26,6 +28,17 @@ func (d *Downloader) Owner(w http.ResponseWriter, r *http.Request) {
 	stream, err := d.Client.DownloadFile(r.Context(), &filev1.DownloadFileRequest{
 		UserId: userID.String(),
 		FileId: r.PathValue("id"),
+	})
+	if err != nil {
+		writeGRPCError(w, err)
+		return
+	}
+	serveStream(w, stream)
+}
+
+func (d *Downloader) Public(w http.ResponseWriter, r *http.Request) {
+	stream, err := d.Client.DownloadByToken(r.Context(), &filev1.DownloadByTokenRequest{
+		Token: r.PathValue("token"),
 	})
 	if err != nil {
 		writeGRPCError(w, err)

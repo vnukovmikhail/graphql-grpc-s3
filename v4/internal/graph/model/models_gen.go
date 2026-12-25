@@ -18,11 +18,13 @@ type AuthPayload struct {
 func (AuthPayload) IsLoginResult() {}
 
 type File struct {
-	ID          string    `json:"id"`
-	Filename    string    `json:"filename"`
-	ContentType string    `json:"contentType"`
-	SizeBytes   int32     `json:"sizeBytes"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID             string     `json:"id"`
+	Filename       string     `json:"filename"`
+	ContentType    string     `json:"contentType"`
+	SizeBytes      int32      `json:"sizeBytes"`
+	CreatedAt      time.Time  `json:"createdAt"`
+	ShareToken     *string    `json:"shareToken,omitempty"`
+	ShareExpiresAt *time.Time `json:"shareExpiresAt,omitempty"`
 }
 
 type LoginInput struct {

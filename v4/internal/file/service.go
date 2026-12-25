@@ -3,6 +3,8 @@ package file
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"io"
 	"log/slog"
 	"mime"
@@ -23,6 +25,9 @@ type Repository interface {
 	GetFile(ctx context.Context, id, ownerID uuid.UUID) (db.File, error)
 	ListFiles(ctx context.Context, ownerID uuid.UUID, limit, offset int32) ([]db.File, error)
 	DeleteFile(ctx context.Context, id, ownerID uuid.UUID) (string, error)
+	SetShareLink(ctx context.Context, id, ownerID uuid.UUID, token string, expiresAt *time.Time) (db.File, error)
+	ClearShareLink(ctx context.Context, id, ownerID uuid.UUID) error
+	GetFileByShareToken(ctx context.Context, token string) (db.File, error)
 }
 
 type ObjectStore interface {
@@ -163,4 +168,49 @@ func sanitizeFilename(name string) string {
 		name = string([]rune(name)[:255])
 	}
 	return name
+}
+
+const maxShareTTL = 365 * 24 * time.Hour
+
+func (s *Service) CreateShareLink(ctx context.Context, ownerID, fileID uuid.UUID, ttl time.Duration) (db.File, error) {
+	if ttl < 0 || ttl > maxShareTTL {
+		return db.File{}, ErrInvalidArgument
+	}
+	token, err := newShareToken()
+	if err != nil {
+		return db.File{}, err
+	}
+	var expiresAt *time.Time
+	if ttl > 0 {
+		t := time.Now().Add(ttl)
+		expiresAt = &t
+	}
+	return s.repo.SetShareLink(ctx, fileID, ownerID, token, expiresAt)
+}
+
+func (s *Service) RevokeShareLink(ctx context.Context, ownerID, fileID uuid.UUID) error {
+	return s.repo.ClearShareLink(ctx, fileID, ownerID)
+}
+
+func (s *Service) OpenByToken(ctx context.Context, token string) (db.File, io.ReadCloser, error) {
+	if token == "" {
+		return db.File{}, nil, ErrNotFound
+	}
+	f, err := s.repo.GetFileByShareToken(ctx, token)
+	if err != nil {
+		return db.File{}, nil, err
+	}
+	body, err := s.store.Get(ctx, f.StorageKey)
+	if err != nil {
+		return db.File{}, nil, err
+	}
+	return f, body, nil
+}
+
+func newShareToken() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }

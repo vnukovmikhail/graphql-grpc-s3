@@ -114,11 +114,12 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 
 const getFileByShareToken = `-- name: GetFileByShareToken :one
 SELECT id, owner_id, filename, content_type, size_bytes, storage_key, share_token, share_expires_at, created_at FROM files
-WHERE share_token = $1 AND (share_expires_at IS NULL OR share_expires_at > now())
+WHERE share_token = $1::text
+  AND (share_expires_at IS NULL OR share_expires_at > now())
 `
 
-func (q *Queries) GetFileByShareToken(ctx context.Context, shareToken *string) (File, error) {
-	row := q.db.QueryRow(ctx, getFileByShareToken, shareToken)
+func (q *Queries) GetFileByShareToken(ctx context.Context, token string) (File, error) {
+	row := q.db.QueryRow(ctx, getFileByShareToken, token)
 	var i File
 	err := row.Scan(
 		&i.ID,
@@ -178,13 +179,14 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 
 const setShareLink = `-- name: SetShareLink :one
 UPDATE files
-SET share_token = $1, share_expires_at = $2
+SET share_token = $1::text,
+    share_expires_at = $2::timestamptz
 WHERE id = $3 AND owner_id = $4
 RETURNING id, owner_id, filename, content_type, size_bytes, storage_key, share_token, share_expires_at, created_at
 `
 
 type SetShareLinkParams struct {
-	Token     *string
+	Token     string
 	ExpiresAt *time.Time
 	ID        uuid.UUID
 	OwnerID   uuid.UUID

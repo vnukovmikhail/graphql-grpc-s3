@@ -13,7 +13,7 @@ type Querier interface {
 	CreateFile(ctx context.Context, arg CreateFileParams) (File, error)
 	DeleteFile(ctx context.Context, arg DeleteFileParams) (string, error)
 	GetFile(ctx context.Context, arg GetFileParams) (File, error)
-	GetFileByShareToken(ctx context.Context, shareToken *string) (File, error)
+	GetFileByShareToken(ctx context.Context, token string) (File, error)
 	ListFiles(ctx context.Context, arg ListFilesParams) ([]File, error)
 	SetShareLink(ctx context.Context, arg SetShareLinkParams) (File, error)
 }

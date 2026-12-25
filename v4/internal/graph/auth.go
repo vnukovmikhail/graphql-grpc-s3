@@ -9,6 +9,7 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/vnukovmikhail/graphql-grpc-s3/v4/internal/platform/jwtauth"
+	authv1 "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/auth/v1"
 )
 
 type ctxKey struct{}
@@ -40,4 +41,18 @@ func requireUser(ctx context.Context) (uuid.UUID, error) {
 		}
 	}
 	return id, nil
+}
+
+func (r *Resolver) requireTotp(ctx context.Context, userID uuid.UUID) error {
+	res, err := r.AuthClient.GetUser(ctx, &authv1.GetUserRequest{UserId: userID.String()})
+	if err != nil {
+		return err
+	}
+	if !res.GetUser().GetTotpEnabled() {
+		return &gqlerror.Error{
+			Message:    "two-factor authentication is required",
+			Extensions: map[string]any{"code": "MFA_REQUIRED"},
+		}
+	}
+	return nil
 }

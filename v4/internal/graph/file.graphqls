@@ -6,6 +6,8 @@ type File {
   contentType: String!
   sizeBytes: Int!
   createdAt: Time!
+  shareToken: String
+  shareExpiresAt: Time
 }
 
 extend type Query {
@@ -16,4 +18,6 @@ extend type Query {
 extend type Mutation {
   uploadFile(file: Upload!): File!
   deleteFile(id: ID!): Boolean!
+  createShareLink(fileId: ID!, ttlSeconds: Int): File!
+  revokeShareLink(fileId: ID!): Boolean!
 }

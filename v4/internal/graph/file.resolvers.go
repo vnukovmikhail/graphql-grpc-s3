@@ -11,17 +11,18 @@ import (
 	"io"
 
 	"github.com/99designs/gqlgen/graphql"
-
 	"github.com/vnukovmikhail/graphql-grpc-s3/v4/internal/graph/model"
 	filev1 "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/file/v1"
 )
-
-const uploadChunkSize = 256 << 10
 
 // UploadFile is the resolver for the uploadFile field.
 func (r *mutationResolver) UploadFile(ctx context.Context, file graphql.Upload) (*model.File, error) {
 	userID, err := requireUser(ctx)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := r.requireTotp(ctx, userID); err != nil {
 		return nil, err
 	}
 
@@ -82,6 +83,41 @@ func (r *mutationResolver) DeleteFile(ctx context.Context, id string) (bool, err
 	if _, err := r.FileClient.DeleteFile(ctx, &filev1.DeleteFileRequest{
 		UserId: userID.String(),
 		FileId: id,
+	}); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// CreateShareLink is the resolver for the createShareLink field.
+func (r *mutationResolver) CreateShareLink(ctx context.Context, fileID string, ttlSeconds *int32) (*model.File, error) {
+	userID, err := requireUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.requireTotp(ctx, userID); err != nil {
+		return nil, err
+	}
+	req := &filev1.CreateShareLinkRequest{UserId: userID.String(), FileId: fileID}
+	if ttlSeconds != nil {
+		req.TtlSeconds = int64(*ttlSeconds)
+	}
+	res, err := r.FileClient.CreateShareLink(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return toModelFile(res.GetFile()), nil
+}
+
+// RevokeShareLink is the resolver for the revokeShareLink field.
+func (r *mutationResolver) RevokeShareLink(ctx context.Context, fileID string) (bool, error) {
+	userID, err := requireUser(ctx)
+	if err != nil {
+		return false, err
+	}
+	if _, err := r.FileClient.RevokeShareLink(ctx, &filev1.RevokeShareLinkRequest{
+		UserId: userID.String(),
+		FileId: fileID,
 	}); err != nil {
 		return false, err
 	}
