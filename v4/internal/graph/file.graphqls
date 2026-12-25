@@ -1,0 +1,19 @@
+scalar Upload
+
+type File {
+  id: ID!
+  filename: String!
+  contentType: String!
+  sizeBytes: Int!
+  createdAt: Time!
+}
+
+extend type Query {
+  files(limit: Int = 50, offset: Int = 0): [File!]!
+  file(id: ID!): File!
+}
+
+extend type Mutation {
+  uploadFile(file: Upload!): File!
+  deleteFile(id: ID!): Boolean!
+}

@@ -26,8 +26,13 @@ func AuthMiddleware(secret []byte) func(http.Handler) http.Handler {
 	}
 }
 
-func requireUser(ctx context.Context) (uuid.UUID, error) {
+func userIDFromContext(ctx context.Context) (uuid.UUID, bool) {
 	id, ok := ctx.Value(ctxKey{}).(uuid.UUID)
+	return id, ok
+}
+
+func requireUser(ctx context.Context) (uuid.UUID, error) {
+	id, ok := userIDFromContext(ctx)
 	if !ok {
 		return uuid.Nil, &gqlerror.Error{
 			Message:    "unauthenticated",

@@ -3,6 +3,7 @@ package graph
 import (
 	"github.com/vnukovmikhail/graphql-grpc-s3/v4/internal/graph/model"
 	authv1 "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/auth/v1"
+	filev1 "github.com/vnukovmikhail/graphql-grpc-s3/v4/pkg/pb/proto/file/v1"
 )
 
 func toModelUser(u *authv1.User) *model.User {
@@ -26,5 +27,15 @@ func toAuthPayload(u *authv1.User, t *authv1.TokenPair) *model.AuthPayload {
 	return &model.AuthPayload{
 		User:   toModelUser(u),
 		Tokens: toModelTokens(t),
+	}
+}
+
+func toModelFile(f *filev1.File) *model.File {
+	return &model.File{
+		ID:          f.GetId(),
+		Filename:    f.GetFilename(),
+		ContentType: f.GetContentType(),
+		SizeBytes:   int32(f.GetSizeBytes()),
+		CreatedAt:   f.GetCreatedAt().AsTime(),
 	}
 }

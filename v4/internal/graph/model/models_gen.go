@@ -17,6 +17,14 @@ type AuthPayload struct {
 
 func (AuthPayload) IsLoginResult() {}
 
+type File struct {
+	ID          string    `json:"id"`
+	Filename    string    `json:"filename"`
+	ContentType string    `json:"contentType"`
+	SizeBytes   int32     `json:"sizeBytes"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
 type LoginInput struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
